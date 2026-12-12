@@ -133,6 +133,7 @@ initialdir              = /home/<username>/analysis
 output                  = /home/<username>/analysis/logs/out.$(ClusterId).$(ProcId)
 error                   = /home/<username>/analysis/logs/err.$(ClusterId).$(ProcId)
 log                     = /home/<username>/analysis/logs/log.$(ClusterId)
+should_transfer_files   = YES
 when_to_transfer_output = ON_EXIT
 +queue                  = "short"
 request_cpus            = 1
@@ -142,6 +143,10 @@ use_x509userproxy       = true
 x509userproxy           = /home/<username>/x509proxy
 queue 10
 ```
+
+**Always set `should_transfer_files = YES` and
+`when_to_transfer_output = ON_EXIT`**, never `NO`: MCP submissions are spooled
+on the schedd, and a spooled job with `NO` can never start on a worker.
 
 **Always define `log`, `output`, and `error`** in every submit file, under
 `/home` (never `/data` or `/work`).

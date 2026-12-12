@@ -16,8 +16,22 @@ rules can sit idle forever, be refused at submit, or fail on the worker.
 
 ## File Transfer and Paths
 
-- Do **not** set `should_transfer_files`; leave HTCondor's default.
-- Set `when_to_transfer_output = ON_EXIT`.
+Jobs submitted through the MCP `condor_*` tools are submitted remotely by the
+`htcondor-api` service, which **spools** the job sandbox on the schedd: the
+job's `Iwd` is a spool directory, not the user's `initialdir`. A spooled job can
+only reach a worker through file transfer.
+
+- **Always** set both, on every route (MCP or `condor_submit`):
+
+  ```condor
+  should_transfer_files   = YES
+  when_to_transfer_output = ON_EXIT
+  ```
+
+- **Never** set `should_transfer_files = NO`. A spooled job with `NO` can never
+  start on a worker — it sits idle or holds. Do not leave it unset either: the
+  `IF_NEEDED` default only transfers when the submit host's `FileSystemDomain`
+  differs from the worker's, which the submit file does not control.
 - Jobs run in a scratch sandbox on the worker, not in the submit directory. Use
   absolute paths for the executable and for every file the job reads from
   `/home`, `/data`, or `/work` (all three are mounted on workers). Do not rely
@@ -26,6 +40,11 @@ rules can sit idle forever, be refused at submit, or fail on the worker.
   `transfer_output_files` — the access point refuses the job at submit. Read
   `/data` and `/work` files directly by absolute path, and write large outputs
   straight to `/data/<user>/...` from the job.
+
+To confirm a job was spooled, query its ad:
+`SubmitServiceName == "htcondor-api"` and an `Iwd` under the schedd spool (the
+user's directory is in `SUBMIT_Iwd`). Spooled jobs with
+`ShouldTransferFiles == "NO"` are the broken case.
 
 ## Logs and Output
 
@@ -66,6 +85,9 @@ rules can sit idle forever, be refused at submit, or fail on the worker.
    resubmitting anything.
 4. **Held?** Read the hold reason (MCP job query, or `condor_q -hold`) before
    resubmitting or releasing. Never resubmit blindly.
+5. **Idle or held and `ShouldTransferFiles == "NO"`?** Fix the submit
+   description (see [File Transfer and Paths](#file-transfer-and-paths)) and
+   resubmit; releasing the job will not help.
 
 ## Minimal Template
 
@@ -76,6 +98,7 @@ initialdir              = /home/<user>/path/to/workdir
 log                     = /home/<user>/path/to/logs/job.$(Cluster).log
 output                  = /home/<user>/path/to/logs/job.$(Cluster).$(Process).out
 error                   = /home/<user>/path/to/logs/job.$(Cluster).$(Process).err
+should_transfer_files   = YES
 when_to_transfer_output = ON_EXIT
 request_cpus            = 1
 request_memory          = 4GB
