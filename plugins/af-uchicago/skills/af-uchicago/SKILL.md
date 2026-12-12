@@ -117,20 +117,23 @@ replication.
 UChicago AF uses HTCondor for batch job submission. Two queues are available:
 
 - **Short Queue** (`+queue="short"`): Max 4 hours runtime, faster scheduling
-- **Long Queue** (default): Max 72 hours runtime
+- **Long Queue** (default): Max 7 days runtime
+
+Before writing any submit file, read `references/htcondor-submit.md` — it has
+the facility's submit rules (paths, file transfer, logs, resource caps), the
+canary-first workflow, and a minimal template. Jobs that break them are refused
+at submit, sit idle, or fail on the worker.
 
 **Basic Submit File** (`job.sub`):
 
 ```condor
 universe                = vanilla
-executable              = job.sh
-output                  = logs/out.$(ClusterId).$(ProcId)
-error                   = logs/err.$(ClusterId).$(ProcId)
-log                     = logs/log.$(ClusterId)
-should_transfer_files   = YES
+executable              = /home/<username>/analysis/job.sh
+initialdir              = /home/<username>/analysis
+output                  = /home/<username>/analysis/logs/out.$(ClusterId).$(ProcId)
+error                   = /home/<username>/analysis/logs/err.$(ClusterId).$(ProcId)
+log                     = /home/<username>/analysis/logs/log.$(ClusterId)
 when_to_transfer_output = ON_EXIT
-transfer_input_files    = input_data/
-transfer_output_files   = output/
 +queue                  = "short"
 request_cpus            = 1
 request_memory          = 2GB
@@ -140,10 +143,11 @@ x509userproxy           = /home/<username>/x509proxy
 queue 10
 ```
 
-**Always define `log`, `output`, and `error`** in every submit file.
+**Always define `log`, `output`, and `error`** in every submit file, under
+`/home` (never `/data` or `/work`).
 
-**MWT2 overflow**: add `+ALLOW_MWT2=True` to let jobs spill onto the wider MWT2
-Tier-2 pool when the local AF pool is full.
+**MWT2 overflow** is on by default: jobs may spill onto the wider MWT2 Tier-2
+pool when the local AF pool is full. Add `+ALLOW_MWT2 = False` to disable it.
 
 **Docker/Singularity Support**: Specify container image with
 `+SingularityImage = "/cvmfs/..."` or similar directives.
@@ -460,6 +464,14 @@ linked their identity (check with `af_whoami`).
 | Job outputs lost              | Used `$SCRATCH`                  | Use `$DATA` for persistent storage                        |
 | EOS mount not found on worker | EOS only on login nodes          | Use `xrdcp` with full EOS URL on workers                  |
 | Notebook server stopped       | Idle for 24 hours                | Relaunch from BinderHub; files in `/home`/`/data` persist |
+
+## Reference Files
+
+- **`references/htcondor-submit.md`** — HTCondor submit rules for the AF (file
+  transfer, absolute paths, log placement, CPU/memory caps, queues, MWT2), the
+  canary-first and idle/held-job workflow, and a minimal submit template. Read
+  before writing or submitting any HTCondor job, by CLI or through the MCP
+  `condor_*` tools, and when a job is idle or held.
 
 ## Support
 
