@@ -183,28 +183,16 @@ not work with `TTree::Draw` — use FastFrames, uproot, or coffea instead.
 
 ### Equivalent of `CustomEventSaver`
 
-For analysis-specific logic (custom variables, ML inference), write a
-`ConfigBlock` in Python and register it with the `AddConfigBlocks` key (since
-AnalysisBase 24.2.40):
+Put analysis-specific logic (custom variables, ML inference) in a
+[HowToExtendTopCPToolkit](https://gitlab.cern.ch/atlas/amg/software/HowToExtendTopCPToolkit)
+package next to TCT, even for small additions. Write the algorithm and a Python
+`ConfigBlock` there, then register the block with the `AddConfigBlocks` key
+(since AnalysisBase 24.2.40). See `references/customising.md` for the YAML
+snippet and full workflow.
 
-```yaml
-AddConfigBlocks:
-  - modulePath: "MyPackage.MyAnalysisConfig"
-    functionName: "MyAnalysisConfig"
-    algName: "MyAnalysis"
-    pos: "Output"
-
-MyAnalysis:
-  jets: "AnaJets.passesOR"
-  myParameter: 42
-```
-
-For a single large algorithm, follow the
-[AnalysisSWTutorial](https://atlas-software.docs.cern.ch/analysis/analysis_tutorial/AnalysisSWTutorial/alg_basic_algorithm/)
-and add it via `AddConfigBlocks`. Split complex savers into separate
-single-purpose algorithms — it makes them easier to debug and reuse. For more
-complex customisation, use the
-[HowToExtendTopCPToolkit skeleton](https://gitlab.cern.ch/atlas-phys/top/HowToExtendTopCPToolkit).
+Split complex savers into separate single-purpose algorithms, which are easier
+to debug and reuse. For background on writing an algorithm, see the
+[AnalysisSWTutorial](https://atlas-software.docs.cern.ch/analysis/analysis_tutorial/AnalysisSWTutorial/alg_basic_algorithm/).
 
 ### Equivalent of `CustomObjectLoader`
 
