@@ -97,93 +97,41 @@ Minimal required blocks: `CommonServices` and `Output`.
 
 Key blocks and their typical YAML keys:
 
-| Block            | What it does                                     |
-| ---------------- | ------------------------------------------------ |
-| `CommonServices` | Pileup reweighting, systematics service, GRL     |
-| `Electrons`      | Egamma calibration + ID/isolation working points |
-| `Muons`          | Muon calibration + ID/isolation working points   |
-| `Jets`           | Jet calibration, JVT, b-tagging                  |
-| `Photons`        | Photon calibration and identification            |
-| `Taus`           | Tau calibration and identification               |
-| `MissingET`      | MET reconstruction (YAML block name `MissingET`) |
-| `OverlapRemoval` | OR between object collections                    |
-| `Trigger`        | Trigger decision + matching + scale factors      |
-| `EventSelection` | Event-level cuts and region definitions          |
-| `Thinning`       | Reduce containers to objects passing a selection |
-| `Output`         | NTuple tree name, branches, and containers       |
+| Block               | What it does                                        |
+| ------------------- | --------------------------------------------------- |
+| `CommonServices`    | Systematics service and systematics filtering       |
+| `PileupReweighting` | Pileup reweighting (PRW) and lumicalc configuration |
+| `EventCleaning`     | Primary-vertex selection, event cleaning, GRL       |
+| `Electrons`         | Egamma calibration + ID/isolation working points    |
+| `Muons`             | Muon calibration + ID/isolation working points      |
+| `Jets`              | Jet calibration, JVT, b-tagging                     |
+| `Photons`           | Photon calibration and identification               |
+| `Taus`              | Tau calibration and identification                  |
+| `MissingET`         | MET reconstruction (YAML block name `MissingET`)    |
+| `OverlapRemoval`    | OR between object collections                       |
+| `Trigger`           | Trigger decision + matching + scale factors         |
+| `EventSelection`    | Event-level cuts and region definitions             |
+| `Thinning`          | Reduce containers to objects passing a selection    |
+| `Output`            | NTuple tree name, branches, and containers          |
 
-## Installation and Setup
+## Canonical Patterns
 
-```bash
-# Get the code
-git clone https://gitlab.cern.ch/atlas/amg/software/TopCPToolkit.git
-cd TopCPToolkit
-mkdir -p build run
+### Install and run
 
-# Check out a stable release tag (recommended)
-git fetch -a
-git checkout tags/vX.Y.Z -b myanalysis
-
-# Set up the software environment (on lxplus / CVMFS)
-setupATLAS
-cd build
-asetup AnalysisBase,25.2.X
-
-# Compile
-cmake ../source
-make -j4
-source */setup.sh
-```
-
-For AthAnalysis, replace the `asetup`/`cmake`/`make` steps with
-`acmSetup AthAnalysis,25.2.X` and `acm compile`, then `source */setup.sh`.
-`runTop_el.py` exists in both flavours. Check the
-[installation page](https://topcptoolkit.docs.cern.ch/latest/starting/installation/)
-and the TCT front page for the recommended release, because known-bad release
-ranges are announced there.
-
-## Running Locally
-
-The entry point is `runTop_el.py` (available after compilation + setup):
+Clone TCT from `https://gitlab.cern.ch/atlas/amg/software/TopCPToolkit`, check
+out a release tag, set up AnalysisBase or AthAnalysis 25.2.x, and compile. Then
+run over a text file listing the DAODs of **one** sample:
 
 ```bash
-cd run
-
-# Minimal run (detector-level, all systematics)
-runTop_el.py -i inputs.txt -o output
-
-# Quick test: 10000 events, no systematics
-runTop_el.py -i inputs.txt -o output -e 10000 --no-systematics
-
-# Run a YAML config from the tutorial folder
-runTop_el.py -i inputs.txt -o output -t exampleTtbarLjets
-
-# Detector + particle + parton level with a custom package
-runTop_el.py -i inputs.txt -o output --particle --parton \
-    -p MyAnalysisPackage -a MyCustomAnalysis
+runTop_el.py -i inputs.txt -o output -t myConfigFolder         # YAML config
+runTop_el.py -i inputs.txt -o output -e 1000 --no-systematics  # quick test
+runTop_el.py -i inputs.txt -o output --particle --parton       # + truth levels
 ```
 
-`inputs.txt` is a plain text file with one input DAOD path per line. The run
-must cover a **single sample** (one DSID/campaign per job).
+For the full build steps (including AthAnalysis), every CLI flag, and
+`submitToGrid.py` fields, read `references/running.md`.
 
-Key CLI options:
-
-| Flag                        | Default                                        | Purpose                                |
-| --------------------------- | ---------------------------------------------- | -------------------------------------- |
-| `-i`                        | required                                       | Text file with input DAOD paths        |
-| `-o`                        | required                                       | Output directory name                  |
-| `-t` / `--text-config`      | None                                           | YAML config folder name                |
-| `-a` / `--analysis`         | `TopCPToolkit.TtbarCPalgoConfigBlocksAnalysis` | Python analysis module                 |
-| `-p` / `--analysis-package` | `TopCPToolkit/configs`                         | Package/path for `-t` or `-a`          |
-| `-e` / `--max-events`       | -1                                             | Max events (for testing)               |
-| `--no-systematics`          | False                                          | Skip systematic variations             |
-| `--no-filter`               | False                                          | Save all events (keep filter decision) |
-| `--particle`                | False                                          | Enable particle-level analysis         |
-| `--parton`                  | False                                          | Enable parton-level analysis           |
-
-## Writing the Config
-
-### Start from upstream examples, not from memory
+### Writing the config: start from upstream, not from memory
 
 Block names, options, and defaults change between TCT releases. Build configs
 from these sources, in this order:
@@ -202,139 +150,18 @@ from these sources, in this order:
 Quote option names from one of these sources. Do not invent block keys. For the
 docs page covering each block or task, see `references/docs-page-map.md`.
 
-### Skeleton
+For an annotated skeleton showing how blocks wire together, the options valid on
+every block (`skipOnData`, `skipOnMC`, `onlyForDSIDs`, `propertyOverrides`), and
+`include:` merging, read `references/config-writing.md`.
 
-The minimal config needs `CommonServices` and `Output`. Each block is a list of
-instances (or `{}` for defaults), and objects are wired together by
-`Container.selection` strings:
+### Customising: use HowToExtendTopCPToolkit first
 
-```yaml
-CommonServices: {}
-
-Electrons:
-  - containerName: "AnaElectrons"
-    WorkingPoint:
-      - selectionName: "tight"
-        # identificationWP / isolationWP: see settings/electrons/
-    PtEtaSelection:
-      minPt: 27000.0 # MeV
-      maxEta: 2.47
-
-Jets:
-  - containerName: "AnaJets"
-    jetCollection: "AntiKt4EMPFlowJets" # AnalysisJets on PHYSLITE
-    # JVT, FlavourTagging, ...: see settings/jets/
-
-OverlapRemoval:
-  - inputLabel: "preselectOR"
-    outputLabel: "passesOR"
-    jets: "AnaJets"
-    electrons: "AnaElectrons.tight"
-
-EventSelection:
-  - electrons: "AnaElectrons.tight"
-    jets: "AnaJets.passesOR"
-    selectionName: "ejets"
-    selectionCuts: |
-      EL_N 27000 >= 1
-      JET_N 25000 >= 4
-      SAVE
-
-Thinning:
-  - containerName: "AnaJets"
-    outputName: "OutJets"
-    selectionName: "passesOR"
-
-Output:
-  treeName: "reco"
-  containers:
-    jet_: "OutJets"
-    "": "EventInfo"
-```
-
-`include:` merges other YAML files (paths relative to
-`TopCPToolkit/share/configs/`), and the current file wins on conflicts. Use it
-to share common blocks between `reco.yaml` variants.
-
-### Options available on every block
-
-| Option              | Effect                                                           |
-| ------------------- | ---------------------------------------------------------------- |
-| `skipOnData`        | Do not configure the block on data                               |
-| `skipOnMC`          | Do not configure the block on MC                                 |
-| `onlyForDSIDs`      | List of DSIDs or regexes (e.g. `410.*`, `^(?!410)`) to run on    |
-| `propertyOverrides` | Expert only: `{"algName.toolName.propertyName": value}` override |
-
-For the full `selectionCuts` keyword reference (`EL_N`, `JET_N_BTAG`,
-`GLOBALTRIGMATCH`, `IMPORT`, `SAVE`, etc.) and patterns for combining loose and
-tight working points with `||` (e.g. for fake-lepton estimates), see
-`references/event-selection-dsl.md`.
-
-For a full worked example of reading the `reco` TTree with uproot — applying the
-object selection flag, combining event weights, and normalising via
-CutBookkeeper — see `references/troubleshooting.md`.
-
-## Customising TCT
-
-Keep analysis-specific code out of the TCT checkout. The recommended route is
-the
+Keep analysis-specific code out of the TCT checkout. The recommended route, even
+for small additions such as one derived variable, is the
 [HowToExtendTopCPToolkit](https://gitlab.cern.ch/atlas/amg/software/HowToExtendTopCPToolkit)
-skeleton package. Use it even for small additions, such as a single derived
-variable. Clone it next to TCT under `source/` so both compile together, and
-switching TCT versions stays trivial:
-
-```bash
-git clone https://gitlab.cern.ch/atlas/amg/software/HowToExtendTopCPToolkit.git \
-    source/HowToExtendTopCPToolkit
-```
-
-Inside that package:
-
-1. Write the algorithm (C++, a `CP::SysListHandle`-aware `EL::AnaAlgorithm`).
-   Start from `Root/TutorialAlg.cxx` and
-   `HowToExtendTopCPToolkit/TutorialAlg.h`.
-2. Write a Python `ConfigBlock` that schedules it (start from
-   `python/TutorialConfig.py`).
-3. Register the block in YAML with `AddConfigBlocks` (no TCT changes needed):
-
-```yaml
-AddConfigBlocks:
-  - modulePath: "MyPackage.MyAnalysisConfigModule"
-    functionName: "MyAnalysisConfig"
-    algName: "MyAnalysis"
-    pos: "Output" # insert before Output, after calibration/OR
-
-MyAnalysis:
-  jets: "AnaJets.passesOR"
-```
-
-In a Python analysis module, use
-`config.addAlgConfigBlock(algName=..., alg=..., pos="Output")` instead. Decorate
-event-level results onto `EventInfo` so `Output` can write them. The
-[write-an-algorithm tutorial](https://topcptoolkit.docs.cern.ch/latest/tutorials/write_algorithm/)
-covers this end to end, including ONNX inference.
-
-## Grid Submission
-
-```bash
-# After local setup (lsetup emi, voms-proxy-init, lsetup rucio, lsetup panda)
-cd run
-getExamples          # creates run/grid/ with submitToGrid.py and sample lists
-
-# Edit submitToGrid.py, then:
-python submitToGrid.py
-```
-
-Key fields in `submitToGrid.py`:
-
-| Field          | Purpose                                         |
-| -------------- | ----------------------------------------------- |
-| `code`         | The `runTop_el.py` command (without `-o`)       |
-| `gridUsername` | Grid certificate username                       |
-| `suffix`       | Tag appended to output container names          |
-| `noSubmit`     | `True` to dry-run and check prun commands first |
-| `names`        | List of sample names to process                 |
-| `otherOptions` | Extra `prun` flags (e.g. `--nFilesPerJob 3`)    |
+skeleton package, cloned under `source/` and registered in YAML with
+`AddConfigBlocks`. For the step-by-step workflow, read
+`references/customising.md`.
 
 ## Gotchas
 
@@ -384,14 +211,6 @@ uproot reading example, see `references/troubleshooting.md`.
   under `.agents/skills/` (`add-algorithm`, `move-algorithm-athena`,
   `remove-algorithm`). Prefer them when changing TCT source itself.
 
-## Docs
-
-<https://topcptoolkit.docs.cern.ch/latest/>
-
-Settings reference: <https://topcptoolkit.docs.cern.ch/latest/settings/>
-
-Tutorials: <https://topcptoolkit.docs.cern.ch/latest/tutorials/setup/>
-
 ## Reference Files
 
 For deeper detail beyond what this skill covers, read the reference files in
@@ -406,6 +225,14 @@ For deeper detail beyond what this skill covers, read the reference files in
   blocks, the full `PartonHistory` value table, example `particle.yaml`/
   `parton.yaml` configs, and `TtbarNNLO`/`TtbarHOC` reweighting. Read when
   configuring a particle- or parton-level analysis.
+- **`running.md`** — Full build steps for AnalysisBase and AthAnalysis, the
+  complete `runTop_el.py` flag table, and `submitToGrid.py` fields. Read when
+  installing TCT, choosing CLI options, or submitting to the Grid.
+- **`config-writing.md`** — Annotated YAML skeleton, options valid on every
+  block, and `include:` merging. Read when writing a config from scratch.
+- **`customising.md`** — HowToExtendTopCPToolkit workflow: algorithm, Python
+  `ConfigBlock`, `AddConfigBlocks` / `addAlgConfigBlock` registration. Read when
+  adding analysis-specific logic or ML inference.
 - **`docs-page-map.md`** — Topic → URL map of the TCT documentation site
   (getting started, every `settings/` block page, tutorials, contributing). Read
   when you need the exact docs page for a block or task, so you can fetch it
@@ -415,3 +242,11 @@ For deeper detail beyond what this skill covers, read the reference files in
   `CustomEventSaver`/`AddConfigBlocks` equivalent), a worked uproot reading
   example, and debugging tips. Read when a TCT job crashes, prints unexpected
   warnings, or produces unexpected output.
+
+## Docs
+
+<https://topcptoolkit.docs.cern.ch/latest/>
+
+Settings reference: <https://topcptoolkit.docs.cern.ch/latest/settings/>
+
+Tutorials: <https://topcptoolkit.docs.cern.ch/latest/tutorials/setup/>

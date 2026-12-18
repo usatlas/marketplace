@@ -187,8 +187,8 @@ Put analysis-specific logic (custom variables, ML inference) in a
 [HowToExtendTopCPToolkit](https://gitlab.cern.ch/atlas/amg/software/HowToExtendTopCPToolkit)
 package next to TCT, even for small additions. Write the algorithm and a Python
 `ConfigBlock` there, then register the block with the `AddConfigBlocks` key
-(since AnalysisBase 24.2.40). See the "Customising TCT" section of SKILL.md for
-the YAML snippet and full workflow.
+(since AnalysisBase 24.2.40). See `references/customising.md` for the YAML
+snippet and full workflow.
 
 Split complex savers into separate single-purpose algorithms, which are easier
 to debug and reuse. For background on writing an algorithm, see the
