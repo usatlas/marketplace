@@ -4,8 +4,12 @@ Read this reference when you need the exact TopCPToolkit docs page for a config
 block, CLI option, or task, so you can fetch it and quote it instead of
 answering from memory.
 
-All paths are relative to <https://topcptoolkit.docs.cern.ch/latest/>. To
-refresh this map, fetch `<base>sitemap.xml`.
+All paths are relative to a versioned base URL. Use the docs for the user's
+checked-out TCT tag, `https://topcptoolkit.docs.cern.ch/<tag>/` (e.g.
+`/v3.11.0/`), when that tag is listed in
+<https://topcptoolkit.docs.cern.ch/versions.json>. Otherwise fall back to
+<https://topcptoolkit.docs.cern.ch/latest/>. To refresh this map, fetch
+`<base>sitemap.xml`.
 
 ## Contents
 

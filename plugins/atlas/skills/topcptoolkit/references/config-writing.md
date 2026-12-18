@@ -23,7 +23,8 @@ Electrons:
   - containerName: "AnaElectrons"
     WorkingPoint:
       - selectionName: "tight"
-        # identificationWP / isolationWP: see settings/electrons/
+        identificationWP: "TightLH" # options: see settings/electrons/
+        isolationWP: "Tight_VarRad"
     PtEtaSelection:
       minPt: 27000.0 # MeV
       maxEta: 2.47

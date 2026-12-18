@@ -44,7 +44,7 @@ ranges are announced there.
 The entry point is `runTop_el.py` (available after compilation + setup):
 
 ```bash
-cd run
+cd ../run   # from build/; skip if already in run/
 
 # Minimal run (detector-level, all systematics)
 runTop_el.py -i inputs.txt -o output
@@ -82,11 +82,11 @@ Key CLI options:
 
 ```bash
 # After local setup (lsetup emi, voms-proxy-init, lsetup rucio, lsetup panda)
-cd run
+cd ../run            # from build/; skip if already in run/
 getExamples          # creates run/grid/ with submitToGrid.py and sample lists
 
-# Edit submitToGrid.py, then:
-python submitToGrid.py
+# Edit grid/submitToGrid.py, then run it from run/:
+python grid/submitToGrid.py
 ```
 
 Key fields in `submitToGrid.py`:

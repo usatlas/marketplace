@@ -124,8 +124,8 @@ run over a text file listing the DAODs of **one** sample:
 
 ```bash
 runTop_el.py -i inputs.txt -o output -t myConfigFolder         # YAML config
-runTop_el.py -i inputs.txt -o output -e 1000 --no-systematics  # quick test
-runTop_el.py -i inputs.txt -o output --particle --parton       # + truth levels
+runTop_el.py -i inputs.txt -o output -t myConfigFolder -e 1000 --no-systematics  # quick test
+runTop_el.py -i inputs.txt -o output -t myConfigFolder --particle --parton       # + truth levels
 ```
 
 For the full build steps (including AthAnalysis), every CLI flag, and
